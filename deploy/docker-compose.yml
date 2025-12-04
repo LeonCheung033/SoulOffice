@@ -1,0 +1,54 @@
+services:
+  # MongoDB 数据库服务
+  mongodb:
+    image: mongo:7.0
+    container_name: aiworkhelper-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=aiworkhelper
+    volumes:
+      # 数据持久化
+      - mongodb_data:/data/db
+    networks:
+      - aiworkhelper-network
+    command: mongod --bind_ip_all
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis 缓存服务
+  redis:
+    image: redis:7-alpine
+    container_name: aiworkhelper-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      # Redis 数据持久化,使用volumn进行持久化
+      - redis_data:/data
+    networks:
+      - aiworkhelper-network
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  # MongoDB 数据卷
+  mongodb_data:
+    driver: local
+  # Redis 数据卷
+  redis_data:
+    driver: local
+
+networks:
+  # 服务间通信网络
+  aiworkhelper-network:
+    driver: bridge
+
